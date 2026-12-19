@@ -144,18 +144,21 @@ export async function subscribe(
   const registry = state.registryUtxo;
   const tx = builder();
   const unsigned = await tx
+    .spendingPlutusScriptV3()
     .txIn(
       registry.input.txHash,
       registry.input.outputIndex,
       registry.output.amount,
       registry.output.address,
     )
-    .spendingPlutusScriptV3()
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.advanceRegistry)
     .txInScript(deployment.scriptCbor)
     .mintPlutusScriptV3()
     .mint("1", deployment.policyId, referenceNameHex(index))
+    .mintingScript(deployment.scriptCbor)
+    .mintRedeemerValue(mintRedeemers.mintMember)
+    .mintPlutusScriptV3()
     .mint("1", deployment.policyId, userNameHex(index))
     .mintingScript(deployment.scriptCbor)
     .mintRedeemerValue(mintRedeemers.mintMember)
@@ -218,13 +221,13 @@ export async function topUp(
   const window = validityWindow();
   const tx = builder();
   const unsigned = await tx
+    .spendingPlutusScriptV3()
     .txIn(
       current.input.txHash,
       current.input.outputIndex,
       current.output.amount,
       current.output.address,
     )
-    .spendingPlutusScriptV3()
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.topUp)
     .txInScript(deployment.scriptCbor)
@@ -266,13 +269,13 @@ export async function cancel(
   const window = validityWindow();
   const tx = builder();
   const unsigned = await tx
+    .spendingPlutusScriptV3()
     .txIn(
       current.input.txHash,
       current.input.outputIndex,
       current.output.amount,
       current.output.address,
     )
-    .spendingPlutusScriptV3()
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.cancel)
     .txInScript(deployment.scriptCbor)
@@ -284,6 +287,9 @@ export async function cancel(
     )
     .mintPlutusScriptV3()
     .mint("-1", deployment.policyId, referenceNameHex(vault.memberIndex))
+    .mintingScript(deployment.scriptCbor)
+    .mintRedeemerValue(mintRedeemers.burnMember)
+    .mintPlutusScriptV3()
     .mint("-1", deployment.policyId, userNameHex(vault.memberIndex))
     .mintingScript(deployment.scriptCbor)
     .mintRedeemerValue(mintRedeemers.burnMember)
@@ -313,13 +319,13 @@ export async function chargeOne(
   const window = validityWindow(vault.nextChargeMs);
   const tx = builder();
   const unsigned = await tx
+    .spendingPlutusScriptV3()
     .txIn(
       current.input.txHash,
       current.input.outputIndex,
       current.output.amount,
       current.output.address,
     )
-    .spendingPlutusScriptV3()
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.charge)
     .txInScript(deployment.scriptCbor)
@@ -367,13 +373,13 @@ export async function batchCollect(
     const current = vaultUtxo(state.utxos, vault);
     const fee = feeForNextPeriod(vault.periodsPaid);
     total += fee;
-    tx.txIn(
+    tx.spendingPlutusScriptV3()
+      .txIn(
       current.input.txHash,
       current.input.outputIndex,
       current.output.amount,
       current.output.address,
     )
-      .spendingPlutusScriptV3()
       .txInInlineDatumPresent()
       .txInRedeemerValue(spendRedeemers.batchCharge)
       .txInScript(deployment.scriptCbor)
@@ -387,6 +393,12 @@ export async function batchCollect(
       .txOutInlineDatumValue(
         vaultDatum(vault.memberIndex, vault.periodsPaid + 1, window.nextChargeMs),
       );
+  }
+  const stakeInfo = await getProvider()
+    .fetchAccountInfo(deployment.rewardAddress)
+    .catch(() => null);
+  if (!stakeInfo?.active) {
+    tx.registerStakeCertificate(deployment.rewardAddress);
   }
   const unsigned = await tx
     .withdrawalPlutusScriptV3()

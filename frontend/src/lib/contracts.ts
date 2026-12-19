@@ -83,16 +83,16 @@ export function unit(policyId: string, nameHex: string): string {
 }
 
 export function vaultDatum(index: number, periodsPaid: number, nextChargeMs: number) {
-  const metadata = [
-    mConStr0([utf8Hex("name"), utf8Hex(`Member #${index}`)]),
-    mConStr0([utf8Hex("tier"), utf8Hex(tierForPeriods(periodsPaid))]),
-    mConStr0([utf8Hex("periods_paid"), utf8Hex(String(periodsPaid))]),
-    mConStr0([utf8Hex("next_charge_ms"), utf8Hex(String(nextChargeMs))]),
-    mConStr0([
+  const metadata = new Map<string, string>([
+    [utf8Hex("name"), utf8Hex(`Member #${index}`)],
+    [utf8Hex("tier"), utf8Hex(tierForPeriods(periodsPaid))],
+    [utf8Hex("periods_paid"), utf8Hex(String(periodsPaid))],
+    [utf8Hex("next_charge_ms"), utf8Hex(String(nextChargeMs))],
+    [
       utf8Hex("discount_pct"),
       utf8Hex(periodsPaid <= 2 ? "0" : periodsPaid <= 5 ? "10" : "20"),
-    ]),
-  ];
+    ],
+  ]);
   return mConStr0([metadata, 1, mConStr0([index, periodsPaid, nextChargeMs])]);
 }
 
@@ -176,12 +176,11 @@ export function parseRegistry(utxo: UTxO, policyId: string): number | null {
   }
 }
 
-export function validityWindow(minLowerMs?: number) {
-  const now = Date.now();
+export function validityWindow(minLowerMs?: number, now = Date.now()) {
   let invalidBefore =
     minLowerMs === undefined
-      ? posixToSlot(now - 15_000)
-      : posixToSlotCeil(Math.max(now, minLowerMs));
+      ? posixToSlot(now - 90_000)
+      : posixToSlotCeil(Math.max(now - 30_000, minLowerMs));
   if (minLowerMs !== undefined && slotToPosix(invalidBefore) < minLowerMs) {
     invalidBefore += 1;
   }
@@ -190,7 +189,7 @@ export function validityWindow(minLowerMs?: number) {
     now,
     lowerMs,
     invalidBefore,
-    invalidHereafter: invalidBefore + 120,
+    invalidHereafter: invalidBefore + 150,
     nextChargeMs: lowerMs + PERIOD_MS,
   };
 }

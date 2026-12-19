@@ -14,6 +14,7 @@ frontend/out/
 frontend/.env
 frontend/.env.local
 scripts/.env
+scripts/.secrets/
 
 # Aiken
 onchain/build/

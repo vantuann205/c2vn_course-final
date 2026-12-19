@@ -71,25 +71,41 @@ Charge and batch transactions require the provider payment key as a required sig
 
 ## Preprod transactions
 
-Fill these hashes after running the demo on Preprod.
+These hashes are from the Preprod demo. Policy ID: `3d4846e48c8cdb4678e974ce7af290cb728d1185ff2e9b08621aed37`.
 
 | Step | TxHash |
 | --- | --- |
-| Initialize registry | |
-| Subscribe member #1 | |
-| Subscribe member #2 | |
-| Subscribe member #3 | |
-| Top up | |
-| Charge on time | |
-| Charge after a missed window | |
-| Batch collect 3 vaults | |
-| Cancel | |
+| Initialize registry | `0db78642ed0961b80c92b0ef4df00f3d18f24f82a80edaa36f4c54d860fecbd1` |
+| Register script stake | `8e4af52662cfc8eede66dd03fb943fefe28884fbe9144a26495320a9c4445cc5` |
+| Subscribe member #1 | `5879beec00bf27b31b50d594edf9f59ae72896b8de69ebf98a20f1c565545c3b` |
+| Subscribe member #2 | `ec266df2c76b04afc6d1879cac94f5356748f3d3a3243581ad8b533aed690ecf` |
+| Subscribe member #3 | `fe460ca8f33859a8a1a7db2229d12ffeb7097d2dbe161b82885408cfd2cfc8bc` |
+| Top up | `ba57b7822b6f411deef85a20d509308e74a10462880d4e36068b322c7af60a1d` |
+| Batch collect 3 vaults | `9ae6dedeb6798851111833e3181f42870d347a516692512342c06e75106979e7` |
+| Charge on time | `885feac62868d7464b857a0f5d735118c6da794bb51527681c12db2ac00620d3` |
+| Charge after a missed window | `6bf55fa98e8a6eb666e73e1a15b61aa2110aa02bac7e72527ea66e9f43142eb4` |
+| Cancel | `96a1a270057cf477e25e881f07c75dc4d4f7c369222d8bbfc7867eb80acc6f51` |
 
 Explorer: `https://preprod.cardanoscan.io/transaction/<txhash>`
+
+| Step | Fee (ADA) | ExUnits (mem / steps) |
+| --- | --- | --- |
+| Initialize registry | 0.439263 | mint 121854 / 37876332 |
+| Register script stake | 0.171001 | none |
+| Subscribe member #1 | 0.530236 | spend 328888 / 111446968; mint 657646 / 224022832 |
+| Subscribe member #2 | 0.540659 | spend 334729 / 115313184; mint 720571 / 241333312 |
+| Subscribe member #3 | 0.537108 | spend 334729 / 115313184; mint 695053 / 234480484 |
+| Top up | 0.462303 | spend 355885 / 117049992 |
+| Batch collect 3 vaults | 1.194782 | spend 413623 / 144236737; spend 420157 / 148363620; spend 432532 / 156356718; reward 7000000 / 3000000000 |
+| Charge on time | 0.504762 | spend 782731 / 256320765 |
+| Charge after a missed window | 0.503618 | spend 788572 / 260186980 |
+| Cancel | 0.469233 | spend 348777 / 105727266; mint 192378 / 54374262 |
+
+The on-time charge ran on member #1 after Batch Collect, so that charge used the Silver fee for period 3.
 
 ## Design notes
 
 - The validator is parameterized by a one-shot seed UTxO, provider address, period, and base fee.
-- Vault addresses use the script itself as the stake credential so Batch Collect can withdraw zero ADA from that reward account.
+- Vault addresses use the script itself as the stake credential so Batch Collect can withdraw zero ADA from that reward account. The stake credential is registered once before the first withdrawal.
 - Membership indices increase sequentially from the registry thread token `VaultThread`.
 - CIP-68 metadata stores name, tier, periods paid, next charge time, and discount percent.

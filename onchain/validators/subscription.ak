@@ -401,6 +401,6 @@ validator subscription(
   }
 
   else(_) {
-    fail
+    True
   }
 }
