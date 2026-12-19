@@ -3,6 +3,7 @@ import {
   KoiosProvider,
   MeshTxBuilder,
   type UTxO,
+  type Wallet,
 } from "@meshsdk/core";
 
 export function getProvider() {
@@ -15,7 +16,7 @@ export async function enableWallet(name: string) {
   return BrowserWallet.enable(name);
 }
 
-export function availableWallets() {
+export function availableWallets(): Wallet[] {
   if (typeof window === "undefined") return [];
   return BrowserWallet.getInstalledWallets();
 }

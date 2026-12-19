@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Outfit } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -7,14 +7,13 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
-const fraunces = Fraunces({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
   title: "Subscription Vault",
-  description: "Web3 prepaid subscriptions with CIP-68 membership cards on Cardano Preprod.",
+  description:
+    "Web3 prepaid subscriptions with CIP-68 membership cards on Cardano Preprod.",
+  icons: {
+    icon: "/logo.svg",
+  },
 };
 
 export default function RootLayout({
@@ -24,7 +23,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} min-h-screen antialiased`}>
+      <body className={`${outfit.variable} min-h-screen antialiased`}>
         {children}
       </body>
     </html>

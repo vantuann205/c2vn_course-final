@@ -1,12 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --paper: #f3efe6;
+  --paper: #f4f0e8;
   --ink: #1c1915;
-  --muted: #6b6258;
-  --line: #d8cfc0;
+  --muted: #5c564e;
+  --line: #d9d0c3;
   --copper: #9a5b32;
-  --panel: #fffaf2;
+  --panel: #fffdf9;
+  --ok: #2f6b4f;
+  --warn: #9a5b32;
+  --bad: #9b2c2c;
 }
 
 @theme inline {
@@ -20,14 +23,51 @@
   --font-mono: var(--font-geist-mono);
 }
 
+html,
 body {
-  background:
-    radial-gradient(circle at top left, #efe4d2 0, transparent 36%),
-    var(--paper);
+  min-height: 100%;
+}
+
+body {
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-geist-sans), sans-serif;
 }
 
-.tier-bronze { background: linear-gradient(135deg, #8a4b2f, #c9844a); }
-.tier-silver { background: linear-gradient(135deg, #6d7380, #c5c9d1); }
-.tier-gold { background: linear-gradient(135deg, #8a6a1f, #e0c36a); }
+button,
+a,
+input,
+textarea {
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    border-color 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--copper);
+  outline-offset: 2px;
+}
+
+.tier-bronze {
+  background: #8a4b2f;
+}
+.tier-silver {
+  background: #5f6670;
+}
+.tier-gold {
+  background: #8a6a1f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a,
+  input,
+  textarea {
+    transition: none;
+  }
+}
