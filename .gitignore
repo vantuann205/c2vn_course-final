@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Env
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+scripts/.env
+
+# Aiken
+onchain/build/
+onchain/artifacts/
+
+# Logs / OS
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.pem
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts

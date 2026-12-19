@@ -1,0 +1,18 @@
+name = "c2vn/subscription-vault"
+version = "1.0.0"
+compiler = "v1.1.22"
+plutus = "v3"
+license = "Apache-2.0"
+description = "Web3 Subscription Vault CIP-68 membership and prepaid billing"
+
+[repository]
+user = "vantuann205"
+project = "c2vn_course-final"
+platform = "github"
+
+[[dependencies]]
+name = "aiken-lang/stdlib"
+version = "v3.1.0"
+source = "github"
+
+[config]
