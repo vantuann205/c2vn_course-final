@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3efe6;
+  --ink: #1c1915;
+  --muted: #6b6258;
+  --line: #d8cfc0;
+  --copper: #9a5b32;
+  --panel: #fffaf2;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-copper: var(--copper);
+  --color-panel: var(--panel);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, #efe4d2 0, transparent 36%),
+    var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+.tier-bronze { background: linear-gradient(135deg, #8a4b2f, #c9844a); }
+.tier-silver { background: linear-gradient(135deg, #6d7380, #c5c9d1); }
+.tier-gold { background: linear-gradient(135deg, #8a6a1f, #e0c36a); }
