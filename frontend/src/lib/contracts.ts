@@ -17,10 +17,8 @@ import {
 import blueprint from "./plutus.json";
 import {
   BASE_FEE,
-  MIN_VAULT_LOVELACE,
   PERIOD_MS,
   THREAD_NAME_HEX,
-  feeForNextPeriod,
   posixToSlot,
   posixToSlotCeil,
   referenceNameHex,
@@ -28,6 +26,7 @@ import {
   tierForPeriods,
   userNameHex,
   utf8Hex,
+  vaultStatus,
   type VaultView,
 } from "./protocol";
 
@@ -80,6 +79,45 @@ export function applyDeployment(
 
 export function unit(policyId: string, nameHex: string): string {
   return policyId + nameHex;
+}
+
+export function isDeployment(value: unknown): value is Deployment {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.seedTxHash === "string" &&
+    row.seedTxHash.length === 64 &&
+    typeof row.seedIndex === "number" &&
+    typeof row.providerAddress === "string" &&
+    row.providerAddress.startsWith("addr") &&
+    typeof row.scriptCbor === "string" &&
+    row.scriptCbor.length > 0 &&
+    typeof row.policyId === "string" &&
+    row.policyId.length === 56 &&
+    typeof row.scriptAddress === "string" &&
+    row.scriptAddress.startsWith("addr") &&
+    typeof row.rewardAddress === "string" &&
+    row.rewardAddress.startsWith("stake")
+  );
+}
+
+export function continuingAmount(
+  utxo: UTxO,
+  lovelace: number,
+): { unit: string; quantity: string }[] {
+  return [
+    { unit: "lovelace", quantity: String(lovelace) },
+    ...utxo.output.amount.filter((asset) => asset.unit !== "lovelace"),
+  ];
+}
+
+export function cancelPayoutAmount(
+  vaultUtxo: UTxO,
+  policyId: string,
+  refNameHex: string,
+): { unit: string; quantity: string }[] {
+  const burned = unit(policyId, refNameHex);
+  return vaultUtxo.output.amount.filter((asset) => asset.unit !== burned);
 }
 
 export function vaultDatum(index: number, periodsPaid: number, nextChargeMs: number) {
@@ -144,9 +182,6 @@ export function parseVault(utxo: UTxO, policyId: string, now = Date.now()): Vaul
       (a) => a.unit === refUnit && a.quantity === "1",
     );
     if (!hasRef) return null;
-    const fee = feeForNextPeriod(periodsPaid);
-    const due = now >= nextChargeMs;
-    const funded = lovelace - fee >= MIN_VAULT_LOVELACE;
     return {
       txHash: utxo.input.txHash,
       outputIndex: utxo.input.outputIndex,
@@ -155,7 +190,7 @@ export function parseVault(utxo: UTxO, policyId: string, now = Date.now()): Vaul
       periodsPaid,
       nextChargeMs,
       tier: tierForPeriods(periodsPaid),
-      status: !due ? "active" : funded ? "due-funded" : "due-short",
+      status: vaultStatus(lovelace, periodsPaid, nextChargeMs, now),
     };
   } catch {
     return null;
@@ -177,12 +212,10 @@ export function parseRegistry(utxo: UTxO, policyId: string): number | null {
 }
 
 export function validityWindow(minLowerMs?: number, now = Date.now()) {
-  let invalidBefore =
-    minLowerMs === undefined
-      ? posixToSlot(now - 90_000)
-      : posixToSlotCeil(Math.max(now - 30_000, minLowerMs));
-  if (minLowerMs !== undefined && slotToPosix(invalidBefore) < minLowerMs) {
-    invalidBefore += 1;
+  let invalidBefore = posixToSlot(now - 60_000);
+  if (minLowerMs !== undefined) {
+    invalidBefore = Math.max(invalidBefore, posixToSlotCeil(minLowerMs));
+    if (slotToPosix(invalidBefore) < minLowerMs) invalidBefore += 1;
   }
   const lowerMs = slotToPosix(invalidBefore);
   return {

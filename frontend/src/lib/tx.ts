@@ -5,7 +5,10 @@ import {
 } from "@meshsdk/core";
 import {
   applyDeployment,
+  cancelPayoutAmount,
+  continuingAmount,
   findAssetUtxo,
+  isDeployment,
   mintRedeemers,
   parseRegistry,
   parseVault,
@@ -33,7 +36,13 @@ const STORAGE_KEY = "c2vn.subscription.deployment";
 export function loadDeployment(): Deployment | null {
   if (typeof window === "undefined") return null;
   const raw = localStorage.getItem(STORAGE_KEY);
-  return raw ? (JSON.parse(raw) as Deployment) : null;
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isDeployment(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 export function saveDeployment(deployment: Deployment) {
@@ -113,7 +122,11 @@ export async function setupRegistry(wallet: BrowserWallet, providerAddress: stri
 
 export async function fetchProtocolState(deployment: Deployment) {
   const provider = getProvider();
-  const utxos = await provider.fetchAddressUTxOs(deployment.scriptAddress);
+  let utxos = await provider.fetchAddressUTxOs(deployment.scriptAddress);
+  for (let attempt = 0; attempt < 5 && utxos.length === 0; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    utxos = await provider.fetchAddressUTxOs(deployment.scriptAddress);
+  }
   const registryUtxo = utxos.find((u) => parseRegistry(u, deployment.policyId) !== null);
   const nextIndex = registryUtxo
     ? parseRegistry(registryUtxo, deployment.policyId)
@@ -135,8 +148,9 @@ export async function subscribe(
     throw new Error("Registry is not initialized.");
   }
   const prepaid = Math.round(prepaidAda * 1_000_000);
-  if (prepaid < MIN_VAULT_LOVELACE) {
-    throw new Error("Prepaid vault balance must cover min-UTxO.");
+  const minPrepaid = MIN_VAULT_LOVELACE + feeForNextPeriod(1);
+  if (prepaid < minPrepaid) {
+    throw new Error("Prepaid vault balance must cover min-UTxO plus the next period fee.");
   }
   const { utxos, changeAddress, collateral } = await walletContext(wallet);
   const window = validityWindow();
@@ -231,13 +245,10 @@ export async function topUp(
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.topUp)
     .txInScript(deployment.scriptCbor)
-    .txOut(deployment.scriptAddress, [
-      { unit: "lovelace", quantity: String(vault.lovelace + extra) },
-      {
-        unit: unit(deployment.policyId, referenceNameHex(vault.memberIndex)),
-        quantity: "1",
-      },
-    ])
+    .txOut(
+      deployment.scriptAddress,
+      continuingAmount(current, vault.lovelace + extra),
+    )
     .txOutInlineDatumValue(
       vaultDatum(vault.memberIndex, vault.periodsPaid, vault.nextChargeMs),
     )
@@ -264,8 +275,15 @@ export async function cancel(
   const current = vaultUtxo(state.utxos, vault);
   const { utxos, changeAddress, collateral } = await walletContext(wallet);
   const userUnit = unit(deployment.policyId, userNameHex(vault.memberIndex));
-  const userUtxo = findAssetUtxo(utxos, userUnit);
+  const walletUtxos = await wallet.getUtxos();
+  const userUtxo = findAssetUtxo(walletUtxos, userUnit);
   if (!userUtxo) throw new Error("This wallet does not hold the user NFT (222).");
+  if (
+    userUtxo.input.txHash === collateral.input.txHash &&
+    userUtxo.input.outputIndex === collateral.input.outputIndex
+  ) {
+    throw new Error("User NFT is locked in the collateral UTxO. Split UTxOs and retry.");
+  }
   const window = validityWindow();
   const tx = builder();
   const unsigned = await tx
@@ -293,6 +311,14 @@ export async function cancel(
     .mint("-1", deployment.policyId, userNameHex(vault.memberIndex))
     .mintingScript(deployment.scriptCbor)
     .mintRedeemerValue(mintRedeemers.burnMember)
+    .txOut(
+      changeAddress,
+      cancelPayoutAmount(
+        current,
+        deployment.policyId,
+        referenceNameHex(vault.memberIndex),
+      ),
+    )
     .invalidBefore(window.invalidBefore)
     .invalidHereafter(window.invalidHereafter)
     .changeAddress(changeAddress)
@@ -329,13 +355,10 @@ export async function chargeOne(
     .txInInlineDatumPresent()
     .txInRedeemerValue(spendRedeemers.charge)
     .txInScript(deployment.scriptCbor)
-    .txOut(deployment.scriptAddress, [
-      { unit: "lovelace", quantity: String(vault.lovelace - fee) },
-      {
-        unit: unit(deployment.policyId, referenceNameHex(vault.memberIndex)),
-        quantity: "1",
-      },
-    ])
+    .txOut(
+      deployment.scriptAddress,
+      continuingAmount(current, vault.lovelace - fee),
+    )
     .txOutInlineDatumValue(
       vaultDatum(vault.memberIndex, vault.periodsPaid + 1, window.nextChargeMs),
     )
@@ -383,13 +406,10 @@ export async function batchCollect(
       .txInInlineDatumPresent()
       .txInRedeemerValue(spendRedeemers.batchCharge)
       .txInScript(deployment.scriptCbor)
-      .txOut(deployment.scriptAddress, [
-        { unit: "lovelace", quantity: String(vault.lovelace - fee) },
-        {
-          unit: unit(deployment.policyId, referenceNameHex(vault.memberIndex)),
-          quantity: "1",
-        },
-      ])
+      .txOut(
+        deployment.scriptAddress,
+        continuingAmount(current, vault.lovelace - fee),
+      )
       .txOutInlineDatumValue(
         vaultDatum(vault.memberIndex, vault.periodsPaid + 1, window.nextChargeMs),
       );

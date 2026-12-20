@@ -15,9 +15,8 @@ import {
   subscribe,
   topUp,
 } from "@/lib/tx";
-import type { Deployment } from "@/lib/contracts";
+import { isDeployment, unit, type Deployment } from "@/lib/contracts";
 import { feeForNextPeriod, userNameHex, type VaultView } from "@/lib/protocol";
-import { unit } from "@/lib/contracts";
 
 const WALLET_KEY = "c2vn.subscription.wallet";
 
@@ -39,9 +38,9 @@ function countdown(target: number, now: number) {
 }
 
 function statusLabel(status: VaultView["status"]) {
-  if (status === "due-funded") return "Due · funded";
-  if (status === "due-short") return "Due · short";
-  return "Active";
+  if (status === "due-funded") return "Đến hạn (Đủ số dư)";
+  if (status === "due-short") return "Đến hạn (Thiếu số dư)";
+  return "Còn hạn";
 }
 
 export function AppShell({ mode }: { mode: "subscriber" | "provider" }) {
@@ -311,7 +310,10 @@ export function AppShell({ mode }: { mode: "subscriber" | "provider" }) {
               className="rounded-full border border-line px-3 py-1.5 text-xs"
               onClick={() => {
                 try {
-                  const parsed = JSON.parse(deploymentDraft) as Deployment;
+                  const parsed: unknown = JSON.parse(deploymentDraft);
+                  if (!isDeployment(parsed)) {
+                    throw new Error("Deployment JSON is missing policy, script, or provider fields.");
+                  }
                   localStorage.setItem(
                     "c2vn.subscription.deployment",
                     JSON.stringify(parsed),
@@ -491,10 +493,10 @@ export function AppShell({ mode }: { mode: "subscriber" | "provider" }) {
             onClick={() =>
               wallet &&
               deployment &&
-              run(() => batchCollect(wallet, deployment, dueFunded.slice(0, 3)))
+              run(() => batchCollect(wallet, deployment, dueFunded))
             }
           >
-            Batch collect {Math.min(3, dueFunded.length)} due vaults
+            Batch collect {dueFunded.length} due vaults
           </button>
         )}
 

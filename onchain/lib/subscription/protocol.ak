@@ -162,8 +162,8 @@ pub fn read_registry_datum(output: Output) -> RegistryDatum {
   datum
 }
 
-pub fn paid_at_least(outputs: List<Output>, addr: Address, amount: Int) -> Bool {
-  let paid = list.foldl(
+pub fn paid_to(outputs: List<Output>, addr: Address) -> Int {
+  list.foldl(
     outputs,
     0,
     fn(o, acc) {
@@ -174,7 +174,10 @@ pub fn paid_at_least(outputs: List<Output>, addr: Address, amount: Int) -> Bool 
       }
     },
   )
-  paid >= amount
+}
+
+pub fn paid_at_least(outputs: List<Output>, addr: Address, amount: Int) -> Bool {
+  paid_to(outputs, addr) >= amount
 }
 
 pub fn has_token(

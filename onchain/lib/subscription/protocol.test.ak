@@ -44,3 +44,20 @@ test discount_table() {
 test cip68_names_match() {
   user_name_of(reference_name(7)) == user_name(7)
 }
+
+test fee_never_exceeds_base_across_tiers() {
+  fee_for_next_period(0, base_fee) <= base_fee && fee_for_next_period(
+    1,
+    base_fee,
+  ) <= base_fee && fee_for_next_period(2, base_fee) <= base_fee && fee_for_next_period(
+    5,
+    base_fee,
+  ) <= base_fee && fee_for_next_period(20, base_fee) <= base_fee
+}
+
+test discount_is_monotonic() {
+  fee_for_next_period(1, base_fee) >= fee_for_next_period(2, base_fee) && fee_for_next_period(
+    2,
+    base_fee,
+  ) >= fee_for_next_period(5, base_fee)
+}

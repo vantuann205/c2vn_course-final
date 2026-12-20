@@ -33,6 +33,18 @@ export function feeForNextPeriod(periodsPaid: number): number {
   return 8_000_000;
 }
 
+export function vaultStatus(
+  lovelace: number,
+  periodsPaid: number,
+  nextChargeMs: number,
+  now = Date.now(),
+): VaultView["status"] {
+  const due = now >= nextChargeMs;
+  const funded = lovelace - feeForNextPeriod(periodsPaid) >= MIN_VAULT_LOVELACE;
+  if (!due) return "active";
+  return funded ? "due-funded" : "due-short";
+}
+
 export function tierForPeriods(periodsPaid: number): "Bronze" | "Silver" | "Gold" {
   if (periodsPaid <= 2) return "Bronze";
   if (periodsPaid <= 5) return "Silver";
